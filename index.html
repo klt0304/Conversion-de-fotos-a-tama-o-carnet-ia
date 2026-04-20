@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carnet Pro AI | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --bg: #030712;
+            --card-glass: rgba(17, 25, 40, 0.75);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 172, 254, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 242, 254, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            padding: 20px;
+        }
+
+        .main-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.125);
+            border-radius: 28px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+            background: linear-gradient(to bottom right, #fff 30%, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .upload-wrapper {
+            margin: 30px 0;
+            position: relative;
+            border: 2px dashed rgba(79, 172, 254, 0.3);
+            border-radius: 20px;
+            padding: 40px 20px;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .upload-wrapper:hover {
+            border-color: var(--primary);
+            background: rgba(79, 172, 254, 0.05);
+            transform: scale(1.02);
+        }
+
+        input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            color: #030712;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            width: 100%;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-download:hover {
+            box-shadow: 0 15px 30px rgba(79, 172, 254, 0.5);
+            transform: translateY(-3px);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto 30px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            border: 2px solid rgba(255,255,255,0.8);
+            max-width: 100%;
+            height: auto;
+        }
+
+        .footer-info {
+            margin-top: 50px;
+            opacity: 0.5;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-card">
+        <h1>CARNET PRO AI</h1>
+        <p style="color: #94a3b8; font-weight: 300;">Procesamiento de imagen automático</p>
+
+        <div class="upload-wrapper" id="dropZone">
+            <div style="font-size: 50px; margin-bottom: 15px;">✨</div>
+            <p id="statusText">Suelte su fotografía aquí</p>
+            <input type="file" id="upload" accept="image/*">
+        </div>
+
+        <div id="resultArea" style="display: none; animation: fadeIn 0.6s ease forwards;">
+            <canvas id="canvas"></canvas>
+            <button class="btn-download" id="downloadBtn">Guardar Fotografía</button>
+        </div>
+    </div>
+
+    <div class="footer-info">
+        Engineering by <strong>Kevin Larru Tenorio</strong>
+    </div>
+
+<script>
+    const upload = document.getElementById('upload');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resultArea = document.getElementById('resultArea');
+    const statusText = document.getElementById('statusText');
+
+    upload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        statusText.innerText = "Imagen cargada: " + file.name;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                // Ajuste inteligente sin bordes blancos
+                const DESIRED_HEIGHT = 500; // Un poco más de calidad
+                const aspectRatio = img.width / img.height;
+                
+                canvas.height = DESIRED_HEIGHT;
+                canvas.width = DESIRED_HEIGHT * aspectRatio;
+
+                resultArea.style.display = 'block';
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'foto_pro_carnet.png';
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+    });
+</script>
+
+</body>
+</html>
