@@ -156,30 +156,81 @@
         reader.onload = (event) => {
             const img = new Image();
             img.onload = () => {
-                // Ajuste inteligente sin bordes blancos
-                const DESIRED_HEIGHT = 500; // Un poco más de calidad
-                const aspectRatio = img.width / img.height;
-                
-                canvas.height = DESIRED_HEIGHT;
-                canvas.width = DESIRED_HEIGHT * aspectRatio;
+                // MEDIDAS ESTÁNDAR CARNET (Proporción 3x4)
+                // Usamos 600px de alto para que al imprimir en físico no se pixele
+                const CANVAS_WIDTH = 450; 
+                const CANVAS_HEIGHT = 600;
 
+                canvas.width = CANVAS_WIDTH;
+                canvas.height = CANVAS_HEIGHT;
                 resultArea.style.display = 'block';
+
+                // Lógica de REDIMENSIÓN Y RECORTE (Para que sea tamaño carnet real)
+                const imgRatio = img.width / img.height;
+                const canvasRatio = CANVAS_WIDTH / CANVAS_HEIGHT;
                 
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                let sourceX, sourceY, sourceWidth, sourceHeight;
+
+                if (imgRatio > canvasRatio) {
+                    // La foto es más ancha que el carnet (se recorta de los lados)
+                    sourceHeight = img.height;
+                    sourceWidth = img.height * canvasRatio;
+                    sourceX = (img.width - sourceWidth) / 2;
+                    sourceY = 0;
+                } else {
+                    // La foto es más alta que el carnet (se recorta arriba/abajo)
+                    sourceWidth = img.width;
+                    sourceHeight = img.width / canvasRatio;
+                    sourceX = 0;
+                    sourceY = (img.height - sourceHeight) / 2;
+                }
+
+                ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                
+                // Dibujamos la imagen aplicando el recorte para que encaje perfecto
+                ctx.drawImage(
+                    img, 
+                    sourceX, sourceY, sourceWidth, sourceHeight, // Área de la foto original
+                    0, 0, CANVAS_WIDTH, CANVAS_HEIGHT           // Área del carnet final
+                );
             };
             img.src = event.target.result;
         };
         reader.readAsDataURL(file);
     });
 
-    downloadBtn.addEventListener('click', () => {
-        const link = document.createElement('a');
-        link.download = 'foto_pro_carnet.png';
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+    // GUARDAR ELIGIENDO CARPETA
+    downloadBtn.addEventListener('click', async () => {
+        const imageBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+
+        // Si el navegador soporta elegir carpeta (Chrome, Edge, Opera actualizados)
+        if ('showSaveFilePicker' in window) {
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: 'foto_carnet_pro.jpeg',
+                    types: [{
+                        description: 'Imagen JPEG',
+                        accept: {'image/JPEG': ['.JPEG']},
+                    }],
+                });
+                const writable = await handle.createWritable();
+                await writable.write(imageBlob);
+                await writable.close();
+            } catch (err) {
+                if (err.name !== 'AbortError') console.error(err);
+            }
+        } else {
+            // Si es un navegador viejo o móvil, descarga normal
+            const url = URL.createObjectURL(imageBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'foto_carnet_pro.JPEG';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
     });
 </script>
+
 
 </body>
 </html> 
